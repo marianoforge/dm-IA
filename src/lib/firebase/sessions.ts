@@ -25,8 +25,12 @@ function getSessionDoc(campaignId: string, sessionId: string) {
 export async function createSession(campaignId: string): Promise<string> {
   const sessionsRef = getSessionsCollection(campaignId);
 
+  const existingSessions = await getDocs(sessionsRef);
+  const sessionNumber = existingSessions.size + 1;
+
   const sessionRef = await addDoc(sessionsRef, {
     campaignId,
+    sessionNumber,
     status: "active" as SessionStatus,
     gameState: createEmptyGameState(),
     summaryShort: "",

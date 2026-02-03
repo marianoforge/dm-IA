@@ -10,3 +10,16 @@ export type {
 } from "./character";
 export type { Clock, ClockType } from "./clock";
 export type { Scene, Quest, NPC } from "./gameState";
+export type {
+  Adventure,
+  AdventureCreateInput,
+  AdventureUpdateInput,
+} from "./adventure";
+export type {
+  RuleExcerpt,
+  RuleCard,
+  RuleCardCreateInput,
+  HouseRule,
+  HouseRuleCreateInput,
+  BookType,
+} from "./rules";

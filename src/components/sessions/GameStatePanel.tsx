@@ -110,29 +110,6 @@ export function GameStatePanel({ gameState }: GameStatePanelProps) {
           </section>
         )}
 
-        {gameState.clocks.length > 0 && (
-          <section>
-            <h4 className="mb-2 font-medium text-gray-700">Relojes</h4>
-            <ul className="space-y-2">
-              {gameState.clocks.map((clock) => (
-                <li key={clock.id} className="rounded bg-gray-50 p-2">
-                  <p className="text-xs font-medium">{clock.name}</p>
-                  <div className="mt-1 flex gap-0.5">
-                    {Array.from({ length: clock.segments }).map((_, i) => (
-                      <div
-                        key={i}
-                        className={`h-3 flex-1 rounded ${
-                          i < clock.filled ? "bg-indigo-500" : "bg-gray-300"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
         {gameState.quests.length > 0 && (
           <section>
             <h4 className="mb-2 font-medium text-gray-700">Misiones</h4>

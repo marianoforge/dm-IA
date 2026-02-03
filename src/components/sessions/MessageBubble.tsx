@@ -1,12 +1,20 @@
 import { Message } from "@/types/session";
+import { DiceRequest, parseDiceRequests } from "./DiceButton";
 
 interface MessageBubbleProps {
   message: Message;
+  onDiceRoll?: (message: string) => void;
+  isLatest?: boolean;
 }
 
-export function MessageBubble({ message }: MessageBubbleProps) {
+export function MessageBubble({
+  message,
+  onDiceRoll,
+  isLatest,
+}: MessageBubbleProps) {
   const isUser = message.role === "user";
   const isSystem = message.role === "system";
+  const isAssistant = message.role === "assistant";
 
   if (isSystem) {
     return (
@@ -15,6 +23,11 @@ export function MessageBubble({ message }: MessageBubbleProps) {
       </div>
     );
   }
+
+  const showDiceButtons = isAssistant && isLatest && onDiceRoll;
+  const contentParts = showDiceButtons
+    ? parseDiceRequests(message.content)
+    : [{ text: message.content, formula: null, context: "" }];
 
   return (
     <div
@@ -27,7 +40,20 @@ export function MessageBubble({ message }: MessageBubbleProps) {
       {!isUser && (
         <p className="mb-1 text-xs font-medium text-indigo-600">DM</p>
       )}
-      <div className="whitespace-pre-wrap text-sm">{message.content}</div>
+      <div className="whitespace-pre-wrap text-sm">
+        {contentParts.map((part, index) => (
+          <span key={index}>
+            {part.text}
+            {part.formula && onDiceRoll && (
+              <DiceRequest
+                formula={part.formula}
+                context={part.context}
+                onRoll={onDiceRoll}
+              />
+            )}
+          </span>
+        ))}
+      </div>
       {message.timestamp?.toDate && (
         <p className="mt-1 text-right text-xs text-gray-500">
           {message.timestamp.toDate().toLocaleTimeString("es-ES", {

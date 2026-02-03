@@ -15,6 +15,7 @@ export interface Message {
 export interface Session {
   id: string;
   campaignId: string;
+  sessionNumber: number;
   status: SessionStatus;
   gameState: GameState;
   summaryShort: string;

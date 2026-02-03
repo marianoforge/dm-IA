@@ -100,7 +100,7 @@ export default function CampaignDetailPage() {
         )}
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <section className="rounded-lg border bg-white p-6">
           <h2 className="mb-4 text-lg font-semibold">Sesiones</h2>
           <p className="mb-4 text-sm text-gray-600">
@@ -124,6 +124,32 @@ export default function CampaignDetailPage() {
             className="inline-flex rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700"
           >
             Ver Personajes
+          </Link>
+        </section>
+
+        <section className="rounded-lg border bg-white p-6">
+          <h2 className="mb-4 text-lg font-semibold">Aventuras</h2>
+          <p className="mb-4 text-sm text-gray-600">
+            Módulos y bibles de aventura para el DM.
+          </p>
+          <Link
+            href={`/campaigns/${campaignId}/adventures`}
+            className="inline-flex rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700"
+          >
+            Ver Aventuras
+          </Link>
+        </section>
+
+        <section className="rounded-lg border bg-white p-6">
+          <h2 className="mb-4 text-lg font-semibold">Reglas</h2>
+          <p className="mb-4 text-sm text-gray-600">
+            House rules y rule cards de D&D Beyond.
+          </p>
+          <Link
+            href={`/campaigns/${campaignId}/rules`}
+            className="inline-flex rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700"
+          >
+            Ver Reglas
           </Link>
         </section>
       </div>

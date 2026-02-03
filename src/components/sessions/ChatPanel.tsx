@@ -57,8 +57,13 @@ export function ChatPanel({
           </div>
         ) : (
           <div className="space-y-4">
-            {messages.map((message) => (
-              <MessageBubble key={message.id} message={message} />
+            {messages.map((message, index) => (
+              <MessageBubble
+                key={message.id}
+                message={message}
+                isLatest={index === messages.length - 1}
+                onDiceRoll={onSendMessage}
+              />
             ))}
             {isLoading && (
               <div className="mr-auto max-w-[80%] rounded-lg bg-gray-100 p-3">

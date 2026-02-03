@@ -51,6 +51,24 @@ export interface Condition {
   source?: string;
 }
 
+export type Alignment =
+  | "lawful-good"
+  | "neutral-good"
+  | "chaotic-good"
+  | "lawful-neutral"
+  | "true-neutral"
+  | "chaotic-neutral"
+  | "lawful-evil"
+  | "neutral-evil"
+  | "chaotic-evil";
+
+export interface MoralAction {
+  description: string;
+  type: "good" | "evil" | "lawful" | "chaotic";
+  severity: "minor" | "moderate" | "major";
+  timestamp: Date;
+}
+
 export interface Character {
   id: string;
   name: string;
@@ -69,4 +87,9 @@ export interface Character {
   conditions: Condition[];
   source: CharacterSource;
   notes?: string;
+  sheetMarkdown?: string;
+  isIngested?: boolean;
+  xp?: number;
+  alignment?: Alignment;
+  moralActions?: MoralAction[];
 }

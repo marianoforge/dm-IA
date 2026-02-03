@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { adminAuth, adminDb } from "@/lib/firebase/admin";
 import { FieldValue } from "firebase-admin/firestore";
 import { TurnRequest, TurnResponse } from "@/lib/dm/types";
-import { GameState } from "@/types/gameState";
+import { processDMTurn } from "@/lib/dm/brain";
 
 async function isUserMember(campaignId: string, uid: string): Promise<boolean> {
   const memberDoc = await adminDb
@@ -13,26 +13,6 @@ async function isUserMember(campaignId: string, uid: string): Promise<boolean> {
     .get();
 
   return memberDoc.exists;
-}
-
-function generateStubResponse(message: string, gameState: GameState): string {
-  const responses = [
-    `Entendido. Describes: "${message.slice(0, 50)}${
-      message.length > 50 ? "..." : ""
-    }"\n\nEl DM considera tus opciones...\n\n¿Qué deseas hacer?\n1. Investigar más a fondo\n2. Proceder con cautela\n3. Buscar otra alternativa\n4. Consultar con el grupo`,
-
-    `La escena se desarrolla en ${
-      gameState.scene.locationName || "un lugar misterioso"
-    }. Es ${
-      gameState.scene.timeOfDay === "night"
-        ? "de noche y las sombras se alargan"
-        : "de día y la luz revela cada detalle"
-    }.\n\nTu acción ha sido registrada. El DM procesará la respuesta completa cuando la integración con OpenAI esté activa.\n\n¿Siguiente acción?`,
-
-    `*El DM asiente*\n\nTu mensaje ha sido recibido. En la versión completa, aquí recibirías una narración detallada basada en las reglas del SRD 5.2 y el contexto de tu campaña.\n\nPor ahora, ¿qué más deseas intentar?`,
-  ];
-
-  return responses[Math.floor(Math.random() * responses.length)];
 }
 
 export default async function handler(
@@ -70,34 +50,72 @@ export default async function handler(
   }
 
   try {
+    const [campaignDoc, sessionDoc] = await Promise.all([
+      adminDb.collection("campaigns").doc(campaignId).get(),
+      adminDb
+        .collection("campaigns")
+        .doc(campaignId)
+        .collection("sessions")
+        .doc(sessionId)
+        .get(),
+    ]);
+
+    if (!sessionDoc.exists) {
+      return res.status(404).json({ error: "Session not found" });
+    }
+
+    const campaignData = campaignDoc.data();
+    const sessionData = sessionDoc.data();
+
+    const adventuresSnapshot = await adminDb
+      .collection("campaigns")
+      .doc(campaignId)
+      .collection("adventures")
+      .where("isIngested", "==", true)
+      .limit(1)
+      .get();
+
+    const adventureTitle = adventuresSnapshot.empty
+      ? null
+      : adventuresSnapshot.docs[0].data().title;
+
+    const dmResult = await processDMTurn({
+      campaignId,
+      campaignName: campaignData?.name || "Campaña",
+      sessionId,
+      adventureTitle,
+      summaryShort: sessionData?.summaryShort || "",
+      gameState,
+      lastMessages: sessionData?.lastMessages || [],
+      userMessage: message,
+    });
+
     const sessionRef = adminDb
       .collection("campaigns")
       .doc(campaignId)
       .collection("sessions")
       .doc(sessionId);
 
-    const sessionDoc = await sessionRef.get();
-    if (!sessionDoc.exists) {
-      return res.status(404).json({ error: "Session not found" });
-    }
-
-    const dmResponse = generateStubResponse(message, gameState);
+    const now = new Date();
 
     const userMessage = {
       id: crypto.randomUUID(),
       role: "user",
       content: message,
-      timestamp: FieldValue.serverTimestamp(),
+      timestamp: now,
     };
 
     const assistantMessage = {
       id: crypto.randomUUID(),
       role: "assistant",
-      content: dmResponse,
-      timestamp: FieldValue.serverTimestamp(),
+      content: dmResult.response,
+      timestamp: now,
+      metadata: {
+        toolCalls: dmResult.toolCalls,
+      },
     };
 
-    const currentMessages = sessionDoc.data()?.lastMessages || [];
+    const currentMessages = sessionData?.lastMessages || [];
     const MAX_MESSAGES = 50;
     const updatedMessages = [
       ...currentMessages,
@@ -107,14 +125,32 @@ export default async function handler(
 
     await sessionRef.update({
       lastMessages: updatedMessages,
-      gameState: gameState,
+      gameState: dmResult.updatedGameState,
       updatedAt: FieldValue.serverTimestamp(),
     });
 
+    if (dmResult.toolCalls.length > 0) {
+      const eventsRef = adminDb
+        .collection("campaigns")
+        .doc(campaignId)
+        .collection("events");
+
+      for (const toolCall of dmResult.toolCalls) {
+        await eventsRef.add({
+          sessionId,
+          type: "tool_call",
+          tool: toolCall.tool,
+          input: toolCall.input,
+          output: toolCall.output,
+          timestamp: FieldValue.serverTimestamp(),
+        });
+      }
+    }
+
     return res.status(200).json({
-      message: dmResponse,
-      gameState: gameState,
-      toolCalls: [],
+      message: dmResult.response,
+      gameState: dmResult.updatedGameState,
+      toolCalls: dmResult.toolCalls,
     });
   } catch (error) {
     console.error("Error processing turn:", error);

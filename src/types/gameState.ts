@@ -17,6 +17,18 @@ export interface NPC {
   notes?: string;
 }
 
+export interface Enemy {
+  id: string;
+  name: string;
+  hp: { current: number; max: number };
+  ac: number;
+  attackBonus: number;
+  damage: string;
+  damageType: string;
+  cr: number;
+  description?: string;
+}
+
 export interface Quest {
   id: string;
   title: string;
@@ -57,6 +69,7 @@ export interface GameState {
   scene: Scene;
   party: Character[];
   npcs: NPC[];
+  enemies: Enemy[];
   combat: CombatState | null;
   clocks: Clock[];
   cluesFound: string[];
@@ -74,6 +87,7 @@ export function createEmptyGameState(): GameState {
     },
     party: [],
     npcs: [],
+    enemies: [],
     combat: null,
     clocks: [],
     cluesFound: [],
